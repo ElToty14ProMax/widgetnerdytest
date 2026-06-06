@@ -1,0 +1,17 @@
+node_modules/
+dist/
+
+# Local ZET / dev-server output
+ZET-debug.log
+ZET-error.log
+*.log
+
+# Local HTTPS certificates generated for development
+cert.pem
+key.pem
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

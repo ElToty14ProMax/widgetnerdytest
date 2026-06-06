@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deal Handoff Snapshot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script defer src="https://live.zwidgets.com/js-sdk/1.2/ZohoEmbededAppSDK.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f3ef;
+      --surface: #ffffff;
+      --border: #e8e5de;
+      --text: #1a1917;
+      --muted: #888580;
+      --accent: #c8a96e;
+      --green: #2d7a4f;
+      --green-bg: #edf7f1;
+      --red: #b83232;
+      --red-bg: #fdf0f0;
+      --amber: #a0620a;
+      --amber-bg: #fdf5e8;
+      --focus: #7a5b24;
+      --mono: "DM Mono", monospace;
+      --sans: "DM Sans", sans-serif;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: rgba(158, 124, 66, 0.18);
+    }
+
+    body { overflow-x: hidden; }
+
+    .shell {
+      min-height: 100vh;
+      padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .logo-mark {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--text);
+    }
+
+    .logo-mark svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .page-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .page-sub {
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border: 1px solid #e8d4a8;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .status-pill.ready {
+      border-color: #b8dfc9;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .status-pill.blocked {
+      border-color: #e8bfbf;
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .cards-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card,
+    .recs-card {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      color: var(--text);
+    }
+
+    .card-icon svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .icon-crm { background: #e8f0fe; }
+    .icon-books { background: #e8f7ed; }
+    .icon-proj { background: #fff3e0; }
+    .icon-monday { background: #fce8f0; }
+    .icon-rec { background: #f0edf8; }
+
+    .card-title {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .card-badge {
+      margin-left: auto;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .cb-ok { background: var(--green-bg); color: var(--green); }
+    .cb-warn { background: var(--amber-bg); color: var(--amber); }
+    .cb-bad { background: var(--red-bg); color: var(--red); }
+
+    .card-body { padding: 14px 16px; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .f-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+
+    .f-value {
+      min-width: 0;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .f-value.mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .f-value.ok { color: var(--green); }
+    .f-value.warn { color: var(--amber); }
+    .f-value.bad { color: var(--red); }
+    .f-value.dim { color: var(--muted); font-weight: 400; }
+
+    .card-full,
+    .recs-card { margin-bottom: 14px; }
+
+    .rec-list { list-style: none; }
+
+    .rec-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .rec-item:last-child { border-bottom: none; }
+
+    .rec-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .ri-ok { background: var(--green-bg); color: var(--green); }
+    .ri-warn { background: var(--amber-bg); color: var(--amber); }
+    .ri-bad { background: var(--red-bg); color: var(--red); }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: opacity 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:hover { opacity: 0.88; }
+    .btn:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(200, 169, 110, 0.25);
+    }
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      transform: none;
+    }
+
+    .btn-primary { background: var(--text); color: #fff; }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .last-updated {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .raw-wrap {
+      display: none;
+      margin-top: 14px;
+    }
+
+    .raw-wrap.visible { display: block; }
+
+    pre.raw-json {
+      max-height: 320px;
+      overflow: auto;
+      padding: 16px;
+      border-radius: 8px;
+      background: #1a1917;
+      color: #c8d6b8;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .spin {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: rotate 0.6s linear infinite;
+    }
+
+    @keyframes rotate { to { transform: rotate(360deg); } }
+
+    .skel {
+      width: 70%;
+      height: 14px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #ebe9e4 25%, #f4f2ed 50%, #ebe9e4 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease infinite;
+    }
+
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell { padding: 16px; }
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .cards-row { grid-template-columns: 1fr; }
+      .last-updated {
+        width: 100%;
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="shell" aria-labelledby="pageTitle">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="6" height="6" rx="1.5" fill="#c8a96e"/>
+          <rect x="10" y="2" width="6" height="6" rx="1.5" fill="white" opacity="0.6"/>
+          <rect x="2" y="10" width="6" height="6" rx="1.5" fill="white" opacity="0.4"/>
+          <rect x="10" y="10" width="6" height="6" rx="1.5" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="page-title" id="pageTitle">Handoff Snapshot</h1>
+        <div class="page-sub"><span translate="no">CRM</span> &middot; Books &middot; Projects &middot; Monday</div>
+      </div>
+    </div>
+    <div id="statusPill" class="status-pill" role="status" aria-live="polite" aria-atomic="true">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="statusText">Loading</span>
+    </div>
+  </header>
+
+  <section class="cards-row" aria-label="CRM and billing status">
+    <article class="card">
+      <div class="card-head">
+        <div class="card-icon icon-crm" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7"/><path d="M3 7h18"/><path d="M8 3h8a2 2 0 0 1 2 2v2H6V5a2 2 0 0 1 2-2Z"/></svg>
+        </div>
+        <span class="card-title">CRM Deal</span>
+      </div>
+      <div class="card-body">
+        <div class="field-grid">
+          <div class="field"><span class="f-label">Deal Name</span><span class="f-value" id="dealName"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Stage</span><span class="f-value" id="stage"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Amount</span><span class="f-value" id="amount"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Brand</span><span class="f-value" id="brand"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Service Line</span><span class="f-value" id="serviceLine"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Payment Status</span><span class="f-value" id="paymentStatus"><span class="skel"></span></span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div class="card-icon icon-books" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+        </div>
+        <span class="card-title">Zoho Books</span>
+        <span id="booksBadge" class="card-badge"></span>
+      </div>
+      <div class="card-body">
+        <div class="field-grid">
+          <div class="field"><span class="f-label">Invoice #</span><span class="f-value mono" id="booksInvoiceNumber"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Status</span><span class="f-value" id="booksStatus"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Total</span><span class="f-value" id="booksTotal"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Balance Due</span><span class="f-value" id="booksBalance"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Due Date</span><span class="f-value" id="booksDueDate"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Customer</span><span class="f-value" id="booksCustomer"><span class="skel"></span></span></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="cards-row card-full" aria-label="Delivery systems status">
+    <article class="card">
+      <div class="card-head">
+        <div class="card-icon icon-proj" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v1H3Z"/><path d="M3 10h18l-2 9H5Z"/></svg>
+        </div>
+        <span class="card-title">Zoho Projects</span>
+        <span id="projectBadge" class="card-badge"></span>
+      </div>
+      <div class="card-body">
+        <div class="field-grid">
+          <div class="field"><span class="f-label">Project Name</span><span class="f-value" id="projectName"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Project ID</span><span class="f-value mono dim" id="projectId"><span class="skel"></span></span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <div class="card-icon icon-monday" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 4h6l1 2h3v15H5V6h3Z"/><path d="M9 4h6"/><path d="M8 12h8"/><path d="M8 16h6"/></svg>
+        </div>
+        <span class="card-title">Monday.com</span>
+        <span id="mondayBadge" class="card-badge"></span>
+      </div>
+      <div class="card-body">
+        <div class="field-grid">
+          <div class="field"><span class="f-label">Item Name</span><span class="f-value" id="mondayItemName"><span class="skel"></span></span></div>
+          <div class="field"><span class="f-label">Item ID</span><span class="f-value mono dim" id="mondayItemId"><span class="skel"></span></span></div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="recs-card" aria-labelledby="recommendationsTitle">
+    <div class="card-head">
+      <div class="card-icon icon-rec" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M8 14a6 6 0 1 1 8 0c-.7.6-1 1.3-1 2H9c0-.7-.3-1.4-1-2Z"/></svg>
+      </div>
+      <span class="card-title" id="recommendationsTitle">Recommendations</span>
+    </div>
+    <ul class="rec-list" id="recList">
+      <li class="rec-item">
+        <span class="rec-icon ri-warn" aria-hidden="true">...</span>
+        <span>Loading recommendations...</span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="action-row">
+    <button class="btn btn-primary" id="btnRefresh" type="button">Refresh</button>
+    <button class="btn btn-ghost" id="btnJson" type="button" aria-controls="rawWrap" aria-expanded="false">Raw JSON</button>
+    <span class="last-updated" id="lastUpdated" aria-live="polite"></span>
+  </div>
+
+  <div class="raw-wrap" id="rawWrap">
+    <pre class="raw-json" id="rawJson"></pre>
+  </div>
+</main>
+
+<script>
+  (function () {
+    "use strict";
+
+    const FUNCTION_NAME = "get_deal_handoff_snapshot";
+    const EMPTY = "-";
+    const FIELD_IDS = [
+      "dealName", "stage", "amount", "brand", "serviceLine", "paymentStatus",
+      "booksInvoiceNumber", "booksStatus", "booksTotal", "booksBalance", "booksDueDate", "booksCustomer",
+      "projectName", "projectId", "mondayItemName", "mondayItemId"
+    ];
+    const locale = (navigator.languages && navigator.languages[0]) || navigator.language || "en-US";
+    const moneyFormatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0
+    });
+    const timeFormatter = new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    const demoSnapshot = {
+      success: true,
+      crm: {
+        deal_name: "Enterprise Website Handoff",
+        stage: "Closed Won",
+        amount: 18500,
+        brand: "NerdyBiz",
+        primary_service_line: "Web Operations",
+        payment_status: "Paid"
+      },
+      books: {
+        linked: true,
+        is_paid: true,
+        invoice_number: "INV-2026-1042",
+        books_status: "Paid",
+        total: 18500,
+        balance: 0,
+        due_date: "2026-06-10",
+        customer_name: "Acme Operations"
+      },
+      projects: {
+        linked: false,
+        project_name: null,
+        project_id: null
+      },
+      monday: {
+        linked: true,
+        item_name: "Enterprise Website Handoff",
+        item_id: "8234559001"
+      },
+      handoff: {
+        status: "READY_FOR_HANDOFF",
+        recommendations: [
+          "Ready to create the delivery project.",
+          "Invoice is paid and Monday item is already linked."
+        ]
+      }
+    };
+
+    let crmContext = { module: null, recordId: null };
+    let snapshot = null;
+    let rawVisible = false;
+    let pageLoadReceived = false;
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    function valueOrEmpty(value) {
+      return value === null || value === undefined || value === "" || value === "null" ? EMPTY : String(value);
+    }
+
+    function setField(id, value, cls) {
+      const el = byId(id);
+      if (!el) return;
+      el.textContent = valueOrEmpty(value);
+      el.className = ["f-value", cls || ""].filter(Boolean).join(" ");
+    }
+
+    function formatMoney(value) {
+      if (value === null || value === undefined || value === "") return EMPTY;
+      const amount = Number(value);
+      return Number.isFinite(amount) ? moneyFormatter.format(amount) : EMPTY;
+    }
+
+    function statusColor(status) {
+      const normalized = String(status || "").trim().toLowerCase();
+      if (normalized === "paid") return "ok";
+      if (normalized === "overdue" || normalized === "unpaid") return "bad";
+      return normalized ? "warn" : "dim";
+    }
+
+    function setBadge(id, text, type) {
+      const el = byId(id);
+      if (!el) return;
+      const variant = type === "ok" ? "cb-ok" : type === "bad" ? "cb-bad" : "cb-warn";
+      el.textContent = text;
+      el.className = "card-badge " + variant;
+    }
+
+    function setPill(status) {
+      const pill = byId("statusPill");
+      const text = byId("statusText");
+      const map = {
+        LOADING: ["Loading", ""],
+        READY_FOR_HANDOFF: ["Ready for Handoff", "ready"],
+        BLOCKED: ["Blocked", "blocked"],
+        NEEDS_REVIEW: ["Needs Review", ""]
+      };
+      const entry = map[status] || map.NEEDS_REVIEW;
+      if (text) text.textContent = entry[0];
+      if (pill) pill.className = ["status-pill", entry[1]].filter(Boolean).join(" ");
+    }
+
+    function recommendationMarker(text) {
+      const normalized = String(text || "").toLowerCase();
+      if (normalized.includes("ready") || normalized.includes("paid") || normalized.includes("create project")) return ["OK", "ri-ok"];
+      if (normalized.includes("overdue") || normalized.includes("blocked") || normalized.includes("duplicate") || normalized.includes("error")) return ["!", "ri-bad"];
+      return ["i", "ri-warn"];
+    }
+
+    function appendRecommendation(list, text) {
+      const item = document.createElement("li");
+      const marker = document.createElement("span");
+      const body = document.createElement("span");
+      const icon = recommendationMarker(text);
+
+      item.className = "rec-item";
+      marker.className = "rec-icon " + icon[1];
+      marker.setAttribute("aria-hidden", "true");
+      marker.textContent = icon[0];
+      body.textContent = String(text);
+
+      item.append(marker, body);
+      list.appendChild(item);
+    }
+
+    function renderRecommendations(recommendations) {
+      const list = byId("recList");
+      if (!list) return;
+      const items = Array.isArray(recommendations)
+        ? recommendations.filter(Boolean).map(String)
+        : [];
+
+      list.replaceChildren();
+      if (!items.length) {
+        appendRecommendation(list, "No issues found - deal looks good.");
+        return;
+      }
+
+      items.forEach(function (item) {
+        appendRecommendation(list, item);
+      });
+    }
+
+    function setRaw(payload) {
+      const raw = byId("rawJson");
+      if (raw) raw.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function setButtonLoading(isLoading) {
+      const button = byId("btnRefresh");
+      if (!button) return;
+      button.disabled = isLoading;
+      button.replaceChildren();
+      if (isLoading) {
+        const spinner = document.createElement("span");
+        const label = document.createElement("span");
+        spinner.className = "spin";
+        spinner.setAttribute("aria-hidden", "true");
+        label.textContent = "Loading";
+        button.append(spinner, label);
+      } else {
+        button.textContent = "Refresh";
+      }
+    }
+
+    function markUpdated(label) {
+      const el = byId("lastUpdated");
+      if (!el) return;
+      el.textContent = label || "Updated " + timeFormatter.format(new Date());
+    }
+
+    function resetFields() {
+      FIELD_IDS.forEach(function (id) {
+        const cls = id === "booksInvoiceNumber" || id === "projectId" || id === "mondayItemId" ? "mono dim" : "dim";
+        setField(id, EMPTY, cls);
+      });
+      setBadge("booksBadge", "Waiting", "warn");
+      setBadge("projectBadge", "Waiting", "warn");
+      setBadge("mondayBadge", "Waiting", "warn");
+    }
+
+    function parseMaybeJson(value) {
+      let parsed = value;
+      for (let i = 0; i < 2; i += 1) {
+        if (typeof parsed !== "string") break;
+        try {
+          parsed = JSON.parse(parsed);
+        } catch (err) {
+          break;
+        }
+      }
+      return parsed;
+    }
+
+    function extractFunctionOutput(response) {
+      if (response && response.details && Object.prototype.hasOwnProperty.call(response.details, "output")) {
+        return parseMaybeJson(response.details.output);
+      }
+      return parseMaybeJson(response);
+    }
+
+    function renderErrorState(message, raw) {
+      resetFields();
+      setPill("NEEDS_REVIEW");
+      renderRecommendations([message]);
+      markUpdated("Needs review");
+      setRaw({ error: message, raw: raw || null });
+    }
+
+    function renderNoContextState() {
+      resetFields();
+      setPill("NEEDS_REVIEW");
+      renderRecommendations([
+        "Open this widget from a Zoho CRM Deal record to load live data.",
+        "For a static recording preview, append ?demo=1 to the widget URL."
+      ]);
+      markUpdated("Waiting for CRM context");
+      setRaw({
+        error: "No Zoho CRM record context was received.",
+        next_step: "Open the widget from a Deal record, or use ?demo=1 for a static preview."
+      });
+    }
+
+    function renderSnapshot(data) {
+      snapshot = data;
+
+      const crm = data.crm || {};
+      const books = data.books || {};
+      const projects = data.projects || {};
+      const monday = data.monday || {};
+      const handoff = data.handoff || {};
+
+      setField("dealName", crm.deal_name);
+      setField("stage", crm.stage);
+      setField("amount", formatMoney(crm.amount));
+      setField("brand", crm.brand);
+      setField("serviceLine", crm.primary_service_line);
+      setField("paymentStatus", crm.payment_status, statusColor(crm.payment_status));
+
+      const booksLinked = books.linked === true;
+      const booksPaid = books.is_paid === true;
+      setBadge(
+        "booksBadge",
+        booksLinked ? (booksPaid ? "Paid" : books.books_status || "Linked") : "No Invoice",
+        booksLinked ? (booksPaid ? "ok" : statusColor(books.books_status)) : "bad"
+      );
+      setField("booksInvoiceNumber", books.invoice_number, "mono");
+      setField("booksStatus", books.books_status || (booksLinked ? EMPTY : "Not Found"), books.books_status ? statusColor(books.books_status) : "dim");
+      setField("booksTotal", formatMoney(books.total));
+      setField("booksBalance", formatMoney(books.balance));
+      setField("booksDueDate", books.due_date);
+      setField("booksCustomer", books.customer_name);
+
+      const projectLinked = projects.linked === true;
+      setBadge("projectBadge", projectLinked ? "Already Linked" : "Not Linked", projectLinked ? "warn" : "ok");
+      setField("projectName", projects.project_name || (projectLinked ? "Name unavailable" : EMPTY), !projects.project_name ? "dim" : "");
+      setField("projectId", projects.project_id, "mono dim");
+
+      const mondayLinked = monday.linked === true;
+      setBadge("mondayBadge", mondayLinked ? "Linked" : "Not Linked", mondayLinked ? "ok" : "warn");
+      setField("mondayItemName", monday.item_name || (mondayLinked ? monday.item_id : EMPTY), !monday.item_name ? "dim" : "");
+      setField("mondayItemId", monday.item_id, "mono dim");
+
+      setPill(handoff.status);
+      renderRecommendations(handoff.recommendations);
+      markUpdated();
+      setRaw(data);
+    }
+
+    async function loadSnapshot() {
+      if (!crmContext.recordId) {
+        renderNoContextState();
+        return;
+      }
+
+      setButtonLoading(true);
+      setPill("LOADING");
+
+      try {
+        const execute = window.ZOHO && window.ZOHO.CRM && window.ZOHO.CRM.FUNCTIONS && window.ZOHO.CRM.FUNCTIONS.execute;
+        if (typeof execute !== "function") {
+          throw new Error("Zoho CRM Functions SDK is not available in this frame.");
+        }
+
+        const response = await execute.call(window.ZOHO.CRM.FUNCTIONS, FUNCTION_NAME, {
+          arguments: JSON.stringify({ deal_id: crmContext.recordId })
+        });
+        const output = extractFunctionOutput(response);
+
+        if (output && output.success === true) {
+          renderSnapshot(output);
+        } else {
+          renderErrorState("Unexpected function response. Review the raw payload before handoff.", output);
+        }
+      } catch (err) {
+        renderErrorState("Could not load the live handoff snapshot. Review CRM function logs and permissions.", String(err));
+      } finally {
+        setButtonLoading(false);
+      }
+    }
+
+    function toggleRaw() {
+      const wrap = byId("rawWrap");
+      const button = byId("btnJson");
+      rawVisible = !rawVisible;
+      if (wrap) wrap.classList.toggle("visible", rawVisible);
+      if (button) {
+        button.textContent = rawVisible ? "Hide JSON" : "Raw JSON";
+        button.setAttribute("aria-expanded", String(rawVisible));
+      }
+      if (rawVisible && snapshot) setRaw(snapshot);
+    }
+
+    function initZohoWidget() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("demo")) {
+        renderSnapshot(demoSnapshot);
+        return;
+      }
+
+      if (!window.ZOHO || !window.ZOHO.embeddedApp || typeof window.ZOHO.embeddedApp.on !== "function") {
+        renderNoContextState();
+        return;
+      }
+
+      window.ZOHO.embeddedApp.on("PageLoad", function (data) {
+        pageLoadReceived = true;
+        crmContext.module = data && data.Entity ? data.Entity : null;
+        crmContext.recordId = data && Array.isArray(data.EntityId) ? data.EntityId[0] : data && data.EntityId;
+        loadSnapshot();
+      });
+
+      try {
+        const initResult = window.ZOHO.embeddedApp.init();
+        if (initResult && typeof initResult.catch === "function") {
+          initResult.catch(function (err) {
+            renderErrorState("Zoho SDK initialized with an error. Refresh the CRM record and try again.", String(err));
+          });
+        }
+      } catch (err) {
+        renderErrorState("Zoho SDK could not initialize. Refresh the CRM record and try again.", String(err));
+      }
+
+      window.setTimeout(function () {
+        if (!pageLoadReceived && !crmContext.recordId) {
+          renderNoContextState();
+        }
+      }, 3000);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const refreshButton = byId("btnRefresh");
+      const rawButton = byId("btnJson");
+      if (refreshButton) refreshButton.addEventListener("click", loadSnapshot);
+      if (rawButton) rawButton.addEventListener("click", toggleRaw);
+      initZohoWidget();
+    });
+
+    window.DealHandoffWidget = {
+      loadSnapshot: loadSnapshot,
+      renderSnapshot: renderSnapshot
+    };
+  }());
+</script>
+</body>
+</html>
